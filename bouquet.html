@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Bouquet Code</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .code-bg {
+      position: fixed;
+      inset: 0;
+      padding: 24px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(125, 211, 252, 0.22);
+      white-space: pre-wrap;
+      pointer-events: none;
+      user-select: none;
+    }
+    .stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px;
+      border-radius: 20px;
+      background: rgba(13, 17, 23, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    canvas {
+      image-rendering: pixelated;
+      width: min(82vw, 340px);
+      height: auto;
+      border-radius: 12px;
+    }
+    button {
+      background: #238636;
+      color: #fff;
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #2ea043; }
+  </style>
+</head>
+<body>
+  <pre class="code-bg" id="codeBg"></pre>
+
+  <main class="stage">
+    <canvas id="scene" width="24" height="24"></canvas>
+    <button id="replayBtn" type="button">إعادة التشغيل</button>
+  </main>
+
+  <script>
+    const sampleCode = `import math
+
+def draw_bouquet(grid):
+    for y, row in enumerate(grid):
+        for x, cell in enumerate(row):
+            if cell:
+                render_voxel(x, y, cell)
+
+# Build pixel bouquet on GitHub Pages
+bouquet = build_flowers(petals=18, stems=5)
+animate(bouquet, fps=24)`;
+
+    const codeEl = document.getElementById("codeBg");
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const replayBtn = document.getElementById("replayBtn");
+
+    // شبكة 24x24 (0 = فارغ، باقي الأرقام = ألوان)
+    const palette = {
+      1: "#2ea043", // ساق وأوراق
+      2: "#f472b6", // ورد وردي
+      3: "#fb7185", // ورد أحمر/مرجاني
+      4: "#facc15", // مركز أصفر
+      5: "#c084fc", // لمسة بنفسجي
+      6: "#d97706", // ورق تغليف بني
+      7: "#fef3c7", // شريط فاتح
+    };
+
+    const art = [
+      "........................",
+      "......222......333......",
+      ".....24422....34433.....",
+      "......222......333......",
+      "....555..1111..222......",
+      "...54455.1111.24422.....",
+      "....555...11...222......",
+      "......11..11..11........",
+      ".....1111.111.1111......",
+      "......11111111111.......",
+      ".......6666666666.......",
+      "......667777777766......",
+      ".....66666666666666.....",
+      "......666666666666......",
+      ".......6666666666.......",
+      "........66666666........",
+      ".........666666.........",
+      "..........6666..........",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+      "........................",
+    ];
+
+    const pixels = [];
+    for (let y = 0; y < art.length; y++) {
+      for (let x = 0; x < art[y].length; x++) {
+        const ch = art[y][x];
+        if (ch !== "." && palette[ch]) {
+          pixels.push({ x, y, color: palette[ch] });
+        }
+      }
+    }
+
+    let rafId = null;
+
+    function startAnimation() {
+      cancelAnimationFrame(rafId);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let step = 0;
+      let codeIdx = 0;
+      const repeatedCode = (sampleCode + "\n\n").repeat(6);
+
+      function tick() {
+        // تحريك الكود في الخلفية
+        codeIdx = (codeIdx + 2) % repeatedCode.length;
+        codeEl.textContent = repeatedCode.slice(codeIdx) + repeatedCode.slice(0, codeIdx);
+
+        // رسم البكسلات تدريجيًا
+        const target = Math.min(pixels.length, Math.floor(step));
+        for (let i = 0; i < target; i++) {
+          const p = pixels[i];
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, 1, 1);
+        }
+
+        step += 1.8;
+        if (step <= pixels.length + 10) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      tick();
+    }
+
+    replayBtn.addEventListener("click", startAnimation);
+    startAnimation();
+  </script>
+</body>
+</html>
